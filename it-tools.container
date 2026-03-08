@@ -1,0 +1,34 @@
+[Unit]
+Description=IT Tools — collection of handy online tools for developers
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=docker.io/corentinth/it-tools:latest
+AutoUpdate=registry
+
+# The image runs nginx as root (UID 0) inside the container.
+# In rootless Podman the default user-namespace mapping makes root-in-container
+# equivalent to the service user on the host, so no UserNS=keep-id is needed.
+
+# Environment variables
+EnvironmentFile=%h/.config/containers/systemd/it-tools.env
+EnvironmentFile=%h/.config/containers/systemd/it-tools.override.env
+
+# No persistent volumes needed — it-tools is a fully stateless static SPA.
+
+# Port mapping — bind to localhost only, reverse proxy handles TLS
+PublishPort=127.0.0.1:8088:80
+
+# Health check
+HealthCmd=curl -f http://localhost:80/ || exit 1
+HealthInterval=30s
+HealthTimeout=10s
+HealthRetries=3
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
